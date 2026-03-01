@@ -79,12 +79,52 @@ export default function OnboardingRecords() {
     fetchQuizAttempts(workmate.id);
   };
 
+  const handleExport = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const response = await fetch(`${serverUrl}/admin/export`, {
+        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'onboarding-data.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        toast.success('Data exported successfully');
+      } else {
+        toast.error('Failed to export data');
+      }
+    } catch (error) {
+      console.error('Error exporting data:', error);
+      toast.error('An error occurred');
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Onboarding Records</h1>
-          <p className="text-gray-600">View all workmate onboarding progress</p>
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">Onboarding Records</h1>
+            <p className="text-gray-600">View all workmate onboarding progress</p>
+          </div>
+          <Button
+            onClick={handleExport}
+            className="bg-green-600 hover:bg-green-700 text-white"
+          >
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export Data
+          </Button>
         </div>
 
         {selectedWorkmate && (
